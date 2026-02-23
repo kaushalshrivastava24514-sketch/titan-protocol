@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Iron Suit Interface</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #220000, #000000);
+      font-family: Arial, sans-serif;
+      color: #00ffff;
+    }
+
+    #hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.7);
+      padding: 15px;
+      border: 1px solid #ff0000;
+      border-radius: 10px;
+      width: 300px;
+    }
+
+    #hud h2 {
+      margin-top: 0;
+      color: #ff4444;
+    }
+
+    #info {
+      font-size: 14px;
+    }
+
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+<div id="hud">
+  <h2>STARK SUIT SYSTEM</h2>
+  <div id="info">Click on a suit part to view its function.</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer({ antialias: true });
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+camera.position.z = 5;
+
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x404040, 2);
+scene.add(ambientLight);
+
+const pointLight = new THREE.PointLight(0xff0000, 3);
+pointLight.position.set(5,5,5);
+scene.add(pointLight);
+
+// Materials
+const redMaterial = new THREE.MeshStandardMaterial({ 
+  color: 0xaa0000, 
+  metalness: 1,
+  roughness: 0.3 
+});
+
+const goldMaterial = new THREE.MeshStandardMaterial({ 
+  color: 0xffcc00,
+  metalness: 1,
+  roughness: 0.2
+});
+
+// Create Suit Parts
+let head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), goldMaterial);
+head.position.y = 1.5;
+scene.add(head);
+
+let chest = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2, 0.8), redMaterial);
+scene.add(chest);
+
+let leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.5, 0.4), redMaterial);
+leftArm.position.x = -1.2;
+scene.add(leftArm);
+
+let rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.5, 0.4), redMaterial);
+rightArm.position.x = 1.2;
+scene.add(rightArm);
+
+let arcReactor = new THREE.Mesh(
+  new THREE.CircleGeometry(0.3, 32),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff })
+);
+arcReactor.position.z = 0.41;
+scene.add(arcReactor);
+
+let suitParts = [
+  { mesh: head, info: "Helmet: Advanced AI HUD, targeting system, satellite uplink." },
+  { mesh: chest, info: "Chest Armor: Vibranium composite plating. Houses Arc Reactor." },
+  { mesh: leftArm, info: "Left Arm: Repulsor Beam emitter and flight stabilizer." },
+  { mesh: rightArm, info: "Right Arm: Micro-missile launcher and repulsor tech." },
+  { mesh: arcReactor, info: "Arc Reactor: Clean fusion energy core powering entire suit." }
+];
+
+// Mouse Controls
+let mouse = new THREE.Vector2();
+let raycaster = new THREE.Raycaster();
+
+window.addEventListener('click', function(event) {
+  mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+
+  let intersects = raycaster.intersectObjects(suitParts.map(p => p.mesh));
+
+  if(intersects.length > 0){
+    let selected = suitParts.find(p => p.mesh === intersects[0].object);
+    document.getElementById("info").innerText = selected.info;
+  }
+});
+
+// Rotation
+let isDragging = false;
+let previousMousePosition = { x: 0, y: 0 };
+
+document.addEventListener('mousedown', () => isDragging = true);
+document.addEventListener('mouseup', () => isDragging = false);
+
+document.addEventListener('mousemove', function(e) {
+  if(isDragging) {
+    let deltaMove = {
+      x: e.offsetX - previousMousePosition.x,
+      y: e.offsetY - previousMousePosition.y
+    };
+
+    scene.rotation.y += deltaMove.x * 0.005;
+    scene.rotation.x += deltaMove.y * 0.005;
+  }
+
+  previousMousePosition = {
+    x: e.offsetX,
+    y: e.offsetY
+  };
+});
+
+// Zoom
+window.addEventListener('wheel', function(e){
+  camera.position.z += e.deltaY * 0.01;
+});
+
+// Animation
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();
+
+</script>
+</body>
+</html>
