@@ -28,7 +28,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
 <script>
@@ -61,31 +60,62 @@ controls.enablePan = false;
 controls.minDistance = 2;
 controls.maxDistance = 10;
 
-// GLTF Loader
-const loader = new THREE.GLTFLoader();
-let ironman;
-loader.load('ironman_realistic.glb', function(gltf){
-    ironman = gltf.scene;
-    ironman.scale.set(1.5,1.5,1.5);
-    scene.add(ironman);
+// Placeholder "Iron Man" model
+const suitGroup = new THREE.Group();
 
-    // Traverse meshes for realism
-    ironman.traverse((child)=>{
-        if(child.isMesh){
-            child.material.metalness = 1;
-            child.material.roughness = 0.3;
-        }
-    });
-}, undefined, function(error){
-    console.error(error);
-});
+// Helmet
+const helmet = new THREE.Mesh(
+  new THREE.SphereGeometry(0.5,32,32),
+  new THREE.MeshStandardMaterial({color:0xffcc00, metalness:1, roughness:0.3})
+);
+helmet.position.y = 2;
+helmet.name = "Helmet";
+suitGroup.add(helmet);
+
+// Chest
+const chest = new THREE.Mesh(
+  new THREE.BoxGeometry(1.5,2,0.8),
+  new THREE.MeshStandardMaterial({color:0xaa0000, metalness:1, roughness:0.3})
+);
+chest.position.y = 0.8;
+chest.name = "Chest";
+suitGroup.add(chest);
+
+// Left Arm
+const leftArm = new THREE.Mesh(
+  new THREE.BoxGeometry(0.4,1.5,0.4),
+  new THREE.MeshStandardMaterial({color:0xaa0000, metalness:1, roughness:0.3})
+);
+leftArm.position.set(-1.2,1,0);
+leftArm.name = "LeftArm";
+suitGroup.add(leftArm);
+
+// Right Arm
+const rightArm = new THREE.Mesh(
+  new THREE.BoxGeometry(0.4,1.5,0.4),
+  new THREE.MeshStandardMaterial({color:0xaa0000, metalness:1, roughness:0.3})
+);
+rightArm.position.set(1.2,1,0);
+rightArm.name = "RightArm";
+suitGroup.add(rightArm);
+
+// Arc Reactor
+const arcReactor = new THREE.Mesh(
+  new THREE.CircleGeometry(0.3,32),
+  new THREE.MeshStandardMaterial({color:0x00ffff, emissive:0x00ffff, emissiveIntensity:1})
+);
+arcReactor.position.z = 0.41;
+arcReactor.position.y = 0.8;
+arcReactor.name = "ArcReactor";
+suitGroup.add(arcReactor);
+
+scene.add(suitGroup);
 
 // Raycaster for click interactions
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 const infoDiv = document.getElementById('info');
 
-// Define suit parts with names (update to match your model nodes)
 const suitPartsInfo = {
     "Helmet": "Helmet: AI HUD, targeting, satellite uplink.",
     "Chest": "Chest Armor: Vibranium composite plating. Houses Arc Reactor.",
@@ -95,11 +125,10 @@ const suitPartsInfo = {
 };
 
 window.addEventListener('click', function(event){
-    if(!ironman) return;
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(ironman.children, true);
+    const intersects = raycaster.intersectObjects(suitGroup.children, true);
     if(intersects.length>0){
         let name = intersects[0].object.name;
         infoDiv.innerText = suitPartsInfo[name] || "Unknown part";
@@ -113,7 +142,7 @@ window.addEventListener('resize', ()=>{
     renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Animation Loop
+// Animate
 function animate(){
     requestAnimationFrame(animate);
     controls.update();
